@@ -34,8 +34,11 @@ def _ensure_prefix(client: InfrahubClientSync, subnet: str) -> None:
     prefix.save(allow_upsert=True)
 
 
-def _upsert_ip(client: InfrahubClientSync, cidr: str, now: datetime, mac: str | None, interface_id: str | None):
-    """Create or refresh a managed IpamIPAddress, never touching a hand-made one. Returns the node, or None if skipped."""
+def _upsert_ip(client: InfrahubClientSync, cidr: str, now: datetime, mac: str | None, interface_id: str | None, status: str = "active"):
+    """Create or refresh a managed IpamIPAddress, never touching a hand-made one. Returns the node, or None if skipped.
+
+    status is only written for IPs tied to a guest interface; other IPs keep whatever status was set by hand.
+    """
     existing = _first(client, "IpamIPAddress", address__value=cidr)
     action = plan_ip_write(existing.managed_by.value if existing else None, existing is not None)
     if action == "skip":
@@ -45,9 +48,18 @@ def _upsert_ip(client: InfrahubClientSync, cidr: str, now: datetime, mac: str | 
         data["mac_address"] = mac
     if interface_id:
         data["interface"] = interface_id
+        data["status"] = status
     node = client.create(kind="IpamIPAddress", data=data)
     node.save(allow_upsert=True)
     return node
+
+
+def _reserve_ips(client: InfrahubClientSync, interface_id: str) -> None:
+    """Mark a stopped guest's managed IPs reserved, including ones Proxmox can't report while it is off (VMs, DHCP). last_seen is left alone so those still go stale."""
+    for ip in client.filters(kind="IpamIPAddress", managed_by__value=MANAGED, interface__ids=[interface_id]):
+        if ip.status.value != "reserved":
+            ip.status.value = "reserved"
+            ip.save()
 
 
 def _set_primary(client: InfrahubClientSync, vm_id: str, ip_id: str) -> None:
@@ -103,7 +115,7 @@ def sync_guests(client: InfrahubClientSync, guests: list[dict], subnets: list[st
         keep_vm_names.add(guest["name"])
 
         for nic in guest["nics"]:
-            iface_data = {"name": nic["name"], "device": vm.id, "status": "active", "managed_by": MANAGED}
+            iface_data = {"name": nic["name"], "device": vm.id, "status": "disabled" if guest["stopped"] else "active", "managed_by": MANAGED}
             if nic.get("mac"):
                 iface_data["mac_address"] = nic["mac"]
             iface = client.create(kind="InterfaceVirtual", data=iface_data)
@@ -111,9 +123,12 @@ def sync_guests(client: InfrahubClientSync, guests: list[dict], subnets: list[st
 
             for ip in nic.get("ips", []):
                 cidr = to_cidr(ip, subnets)
-                ip_node = _upsert_ip(client, cidr, now, mac=nic.get("mac"), interface_id=iface.id) if cidr else None
+                ip_node = _upsert_ip(client, cidr, now, mac=nic.get("mac"), interface_id=iface.id, status="reserved" if guest["stopped"] else "active") if cidr else None
                 if ip_node:
                     _set_primary(client, vm.id, ip_node.id)
+
+            if guest["stopped"]:
+                _reserve_ips(client, iface.id)
 
     _delete_missing(client, "VirtualizationVirtualMachine", keep_vm_names)
     _delete_missing(client, "ProxmoxNode", set(nodes))

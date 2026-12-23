@@ -1,8 +1,20 @@
 {
   "/api2/json/cluster/resources": {
     "data": [
-      { "vmid": 100, "name": "dns", "node": "pve1", "type": "lxc" },
-      { "vmid": 101, "name": "web", "node": "pve1", "type": "qemu" },
+      {
+        "vmid": 100,
+        "name": "dns",
+        "node": "pve1",
+        "type": "lxc",
+        "status": "stopped"
+      },
+      {
+        "vmid": 101,
+        "name": "web",
+        "node": "pve1",
+        "type": "qemu",
+        "status": "running"
+      },
       { "vmid": 102, "name": "old", "node": "pve1", "type": "qemu" },
       { "vmid": 103, "name": "broken", "node": "pve1", "type": "qemu" },
       {

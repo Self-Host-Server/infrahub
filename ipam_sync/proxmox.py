@@ -66,7 +66,7 @@ def fetch_guests(client: httpx.Client) -> list[dict]:
                 mac = parsed["mac"]
                 ips = agent_macs.get(mac, [parsed["ip"]] if parsed["ip"] else [])
                 nics.append({"name": key, "mac": mac, "ips": ips})
-        guests.append({"name": name, "vmid": vmid, "node": node, "type": gtype, "nics": nics})
+        guests.append({"name": name, "vmid": vmid, "node": node, "type": gtype, "stopped": resource.get("status") == "stopped", "nics": nics})
     return unique_guest_names(guests)
 
 

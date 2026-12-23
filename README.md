@@ -13,11 +13,19 @@ Upgrade by bumping `VERSION` in `.env`, then `docker compose pull && docker comp
 
 IPAM (IP prefixes and addresses) is loaded automatically from `schemas/` on every start. See [`schemas/README.md`](schemas/README.md).
 
+### Administrator role
+
+`objects/roles.yml` adds an `Administrator` role, loaded on every start. It can create, edit and delete all infrastructure data on any branch, but cannot manage accounts, permissions, the schema, repositories, webhooks or credentials. The built-in `Super Administrator` role is unchanged.
+
+To give it to someone, log in as `admin` and add their account to the **Administrators** group (not **Super Administrators**). An SSO group named `Administrators` gets the role automatically.
+
+Change the role in `objects/roles.yml`, not in the UI: every `docker compose up` resets it to the file. Group members are kept. After adding a new namespace to `schemas/`, add it to that file too.
+
 SSO (Authentik or any OIDC provider): fill in the commented `SSO via OIDC` block in `.env`. See the [SSO guide](https://docs.infrahub.app/deploy-manage/user-management/sso/configure-sso).
 
 ### IPAM sync (Proxmox + network scan)
 
-The `ipam-sync` service keeps IPAM filled in automatically: every 15 minutes it pulls VMs/LXCs from Proxmox VE, scans the LAN with `nmap`, and removes entries it created that are no longer seen. It only ever touches objects it created itself (`managed_by: ipam-sync`); hand-entered IPs, prefixes and devices are never modified. It comes up with the rest of the stack, `PROXMOX_URL` empty just disables the Proxmox half and runs the scan only.
+The `ipam-sync` service keeps IPAM filled in automatically: every 15 minutes it pulls VMs/LXCs from Proxmox VE, scans the LAN with `nmap`, and removes entries it created that are no longer seen. It only ever touches objects it created itself (`managed_by: ipam-sync`); hand-entered IPs, prefixes and devices are never modified. IPs of a stopped guest show as `Reserved` and switch back to `Active` once it is running again. It comes up with the rest of the stack, `PROXMOX_URL` empty just disables the Proxmox half and runs the scan only.
 
 To enable the Proxmox half, create a read-only API token on the Proxmox host:
 
