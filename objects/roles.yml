@@ -1,0 +1,73 @@
+# "Administrator" role: edits all infrastructure data, cannot touch accounts, permissions or the schema.
+# Decisions: 1 = deny, 6 = allow on every branch.
+---
+apiVersion: infrahub.app/v1
+kind: Object
+spec:
+  kind: CoreGlobalPermission
+  data:
+    # Denies beat allows, so they still hold for someone who is also in "Infrahub Users" (which grants manage_schema)
+    - action: manage_accounts
+      decision: 1
+      description: Deny managing accounts, groups and roles
+    - action: manage_permissions
+      decision: 1
+      description: Deny managing permissions
+    - action: manage_schema
+      decision: 1
+      description: Deny managing the schema
+    - action: edit_default_branch
+      decision: 6
+      description: Allow a user to change data in the default branch
+---
+apiVersion: infrahub.app/v1
+kind: Object
+spec:
+  kind: CoreObjectPermission
+  data:
+    - namespace: "*"
+      name: "*"
+      action: view
+      decision: 6
+      description: Allow a user to view any object in any branch
+    # One entry per namespace in schemas/. Not "*": that would also cover Core objects such as webhooks and credentials
+    - { namespace: Compute, name: "*", action: any, decision: 6 }
+    - { namespace: Dcim, name: "*", action: any, decision: 6 }
+    - { namespace: Interface, name: "*", action: any, decision: 6 }
+    - { namespace: Ipam, name: "*", action: any, decision: 6 }
+    - { namespace: Location, name: "*", action: any, decision: 6 }
+    - { namespace: Organization, name: "*", action: any, decision: 6 }
+    - { namespace: Proxmox, name: "*", action: any, decision: 6 }
+    - { namespace: Virtualization, name: "*", action: any, decision: 6 }
+    - { namespace: Builtin, name: Tag, action: any, decision: 6 }
+---
+apiVersion: infrahub.app/v1
+kind: Object
+spec:
+  kind: CoreAccountRole
+  data:
+    - name: Administrator
+      permissions:
+        - { kind: CoreGlobalPermission, hfid: [manage_accounts, "1"] }
+        - { kind: CoreGlobalPermission, hfid: [manage_permissions, "1"] }
+        - { kind: CoreGlobalPermission, hfid: [manage_schema, "1"] }
+        - { kind: CoreGlobalPermission, hfid: [edit_default_branch, "6"] }
+        - { kind: CoreObjectPermission, hfid: ["*", "*", view, "6"] }
+        - { kind: CoreObjectPermission, hfid: [Compute, "*", any, "6"] }
+        - { kind: CoreObjectPermission, hfid: [Dcim, "*", any, "6"] }
+        - { kind: CoreObjectPermission, hfid: [Interface, "*", any, "6"] }
+        - { kind: CoreObjectPermission, hfid: [Ipam, "*", any, "6"] }
+        - { kind: CoreObjectPermission, hfid: [Location, "*", any, "6"] }
+        - { kind: CoreObjectPermission, hfid: [Organization, "*", any, "6"] }
+        - { kind: CoreObjectPermission, hfid: [Proxmox, "*", any, "6"] }
+        - { kind: CoreObjectPermission, hfid: [Virtualization, "*", any, "6"] }
+        - { kind: CoreObjectPermission, hfid: [Builtin, Tag, any, "6"] }
+---
+apiVersion: infrahub.app/v1
+kind: Object
+spec:
+  kind: CoreAccountGroup
+  data:
+    - name: Administrators
+      roles:
+        - Administrator
