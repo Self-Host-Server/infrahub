@@ -49,6 +49,7 @@ def test_fetch_guests(mock_client):
     assert "192.168.1.80" in guests["web"]["nics"][0]["ips"]
     assert guests["old"]["nics"][0]["ips"] == [] and guests["old"]["nics"][0]["mac"]  # agent 500 -> MAC kept
     assert guests["broken"]["nics"] == []  # config 500 -> still listed
+    assert guests["dns"]["stopped"] and not guests["web"]["stopped"]
 
 
 def test_fetch_guests_list_failure_raises(failing_client):
