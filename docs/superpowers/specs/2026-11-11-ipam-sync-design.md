@@ -89,6 +89,7 @@ The README gets the steps to create a read-only Proxmox token (role `PVEAuditor`
 5. Guests and nodes with `managed_by=ipam-sync` that are no longer in Proxmox are deleted (with their managed interfaces). **Only when the guest list call succeeded**: an API error or empty response from an unreachable Proxmox must never delete anything.
 6. Only IPv4 addresses inside `IPAM_SCAN_SUBNETS` are recorded; loopback, link-local and IPv6 from the guest agent are ignored.
 7. A guest whose IP comes from Proxmox (static LXC config or guest agent) gets `last_seen` refreshed every run, even when stopped. So a stopped LXC keeps its IP reserved until the LXC is deleted.
+8. A stopped guest's IPs get status `reserved` and its interfaces `disabled`; both go back to `active` once it runs again.
 
 ### Network scan
 
