@@ -152,7 +152,7 @@ commands = [
   ["ruff", "format", "--no-cache", "--verbose", "."],
   ["ruff", "check", "--no-cache", "--fix", "--verbose", "."],
   ["npx", "prettier", "--write", "--log-level", "log", "{env:PRETTIER_GLOB}"],
-  ["npx", "@taplo/cli", "fmt", "--no-auto-config", "**/*.toml"],
+  ["npx", "@taplo/cli", "fmt", "--no-auto-config", "*.toml"],
 ]
 
 # [tool.tox.env.scss]
@@ -175,14 +175,14 @@ commands = [
     "fmt",
     "--check",
     "--no-auto-config",
-    "**/*.toml",
+    "*.toml",
   ],
   [
     "npx",
     "@taplo/cli",
     "lint",
     "--no-auto-config",
-    "**/*.toml",
+    "*.toml",
   ],
 ]
 
