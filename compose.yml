@@ -361,10 +361,10 @@ services:
       retries: 20
       start_period: 300s
 
-  # One-shot: loads ./schemas (IPAM + its dependencies) once the server is up, then exits
+  # One-shot: loads ./schemas (IPAM + its dependencies), then ./objects (the Administrator role), once the server is up, then exits
   schema-loader:
     image: "${INFRAHUB_DOCKER_IMAGE:-registry.opsmill.io/opsmill/infrahub}:${VERSION:-1.12}"
-    command: infrahubctl schema load /schemas --wait 60
+    command: sh -c "infrahubctl schema load /schemas --wait 60 && infrahubctl object load /objects"
     restart: "no"
     depends_on:
       infrahub-server:
@@ -374,6 +374,7 @@ services:
       INFRAHUB_API_TOKEN: ${INFRAHUB_INITIAL_ADMIN_TOKEN:-06438eb2-8019-4776-878c-0941b1f1d1ec}
     volumes:
       - ./schemas:/schemas:ro
+      - ./objects:/objects:ro
 
   task-worker:
     deploy:
